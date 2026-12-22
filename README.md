@@ -20,6 +20,7 @@ receipts: price history, spending per month and per store, products you buy most
 | `lidl_ticket` | One receipt with parsed items, unit prices and discount lines |
 | `lidl_price_history` | Price of a product over time from your receipts |
 | `lidl_spending_summary` | Spending per month and per store, visit counts |
+| `lidl_savings_summary` | How much coupons and discounts saved you per month |
 | `lidl_frequent_products` | Products you buy most often (for shopping lists) |
 
 Not available (API does not expose them or endpoint unknown): store list, flyers, profile, advent/seasonal calendars.

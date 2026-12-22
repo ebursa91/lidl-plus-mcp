@@ -71,6 +71,12 @@ def lidl_spending_summary(max_tickets: int = 100) -> dict:
 
 
 @mcp.tool()
+def lidl_savings_summary(max_tickets: int = 60) -> dict:
+    """How much Lidl Plus coupons and discounts saved per month (from discount lines on receipts)."""
+    return lp.savings_summary(c(), max_tickets)
+
+
+@mcp.tool()
 def lidl_frequent_products(max_tickets: int = 30, top: int = 30) -> list:
     """Products you buy most often (good for building shopping lists)."""
     return lp.frequent_products(c(), max_tickets, top)

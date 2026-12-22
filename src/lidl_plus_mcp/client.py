@@ -219,3 +219,16 @@ def frequent_products(c: Client, max_tickets: int = 30, top: int = 30) -> list[d
         for it in r["items"]:
             cnt[it["name"]] += 1
     return [{"name": n, "times": k} for n, k in cnt.most_common(top)]
+
+
+def savings_summary(c: Client, max_tickets: int = 60) -> dict:
+    """How much coupons/discounts saved you, per month, from the discount lines on your receipts."""
+    by_month: dict[str, float] = {}
+    for r in _receipts(c, max_tickets):
+        m = (r["date"] or "")[:7]
+        for line in r["discount_lines"]:
+            mt = re.search(r"-\s*([\d]+[.,]\d{2})\s*$", line)
+            if mt:
+                by_month[m] = round(by_month.get(m, 0) + _num(mt.group(1)), 2)
+    return {"saved_by_month": dict(sorted(by_month.items(), reverse=True)),
+            "saved_total": round(sum(by_month.values()), 2)}
