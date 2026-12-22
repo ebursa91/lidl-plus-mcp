@@ -1,6 +1,6 @@
 [project]
 name = "lidl-plus-mcp"
-version = "0.3.0"
+version = "0.4.0"
 description = "Unofficial MCP server for Lidl Plus: coupons (list and activate), receipts, price history and spending summaries"
 readme = "README.md"
 license = { text = "MIT" }

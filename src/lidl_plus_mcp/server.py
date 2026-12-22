@@ -84,6 +84,24 @@ def lidl_countdown() -> dict:
 
 
 @mcp.tool()
+def lidl_open_countdown_boxes(box_id: str = "") -> dict:
+    """Open seasonal countdown boxes: all unopened boxes whose date has come (or one by box_id). Changes your Lidl Plus account."""
+    return c().open_boxes(box_id)
+
+
+@mcp.tool()
+def lidl_scratch_cards() -> list | dict:
+    """Scratch cards (purchase lottery) you can currently scratch. Read-only."""
+    return c().lotteries()
+
+
+@mcp.tool()
+def lidl_scratch_card(lottery_id: str) -> dict:
+    """Scratch one card (id from lidl_scratch_cards) and return the prize. Changes your Lidl Plus account."""
+    return c().redeem_lottery(lottery_id)
+
+
+@mcp.tool()
 def lidl_tickets(page: int = 1, only_favorite: bool = False) -> dict:
     """List receipts (one page, 25 per page)."""
     return c().tickets(page, only_favorite)

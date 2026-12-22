@@ -22,6 +22,9 @@ receipts: price history, spending per month and per store, products you buy most
 | `lidl_brochures` | Current leaflets with dates and PDF links |
 | `lidl_store_details` | Opening hours and details of a store (default: favorite) |
 | `lidl_countdown` | Seasonal countdown calendar (e.g. Christmas): boxes and opened state |
+| `lidl_open_countdown_boxes` | Open all countdown boxes whose date has come (changes your account) |
+| `lidl_scratch_cards` | Scratch cards waiting for you (read-only) |
+| `lidl_scratch_card` | Scratch one card and return the prize (changes your account) |
 | `lidl_tickets` | List receipts (paged) |
 | `lidl_ticket` | One receipt with parsed items, unit prices and discount lines |
 | `lidl_price_history` | Price of a product over time from your receipts |
@@ -29,7 +32,7 @@ receipts: price history, spending per month and per store, products you buy most
 | `lidl_savings_summary` | How much coupons and discounts saved you per month |
 | `lidl_frequent_products` | Products you buy most often (for shopping lists) |
 
-Opening countdown boxes and scratch cards are not implemented (write actions, deliberately left out).
+Write actions (activate, deactivate, open boxes, scratch) change your account; set them to "ask" in your MCP client if you want a confirmation.
 
 ## Install
 

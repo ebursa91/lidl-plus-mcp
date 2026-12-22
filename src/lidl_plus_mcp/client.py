@@ -26,6 +26,7 @@ STORES = "https://stores.lidlplus.com"
 OFFERS = "https://offers.lidlplus.com/app/api"
 BROCHURES = "https://brochures.lidlplus.com"
 OPENGIFT = "https://opengift.lidlplus.com"
+LOTTERY = "https://purchaselottery.lidlplus.com"
 # Public OAuth client constants of the Lidl Plus mobile app (identical in other open-source clients).
 CLIENT_ID, CLIENT_SECRET = "LidlPlusNativeClient", "secret"
 REDIRECT = "com.lidlplus.app://callback"
@@ -182,6 +183,35 @@ class Client:
         """Seasonal 'opengift' calendar (e.g. Christmas countdown): boxes and which are opened. Read-only."""
         return self.request("GET", f"{OPENGIFT}/api/v6/{COUNTRY}/users/{self._sub()}/opengift/current/detail",
                             {"Accept-Language": COUNTRY.lower()}).json()
+
+    def open_boxes(self, box_id: str = "") -> dict:
+        """Open countdown boxes. Without box_id: every unopened box whose date has already come
+        (includes missed days; the server decides whether an old box can still be opened).
+        Changes your Lidl Plus account."""
+        from datetime import datetime, timezone
+        d = self.countdown()
+        now = datetime.now(timezone.utc)
+        todo = [b for b in d.get("boxes", []) if not b.get("isOpened") and
+                (b["id"] == box_id if box_id else datetime.fromisoformat(b["availableDate"]) <= now)]
+        res = []
+        for b in todo:
+            try:
+                self.request("PATCH", f"{OPENGIFT}/api/v6/{COUNTRY}/users/{self._sub()}/opengift/current/boxes/{b['id']}/opened",
+                             {"Accept-Language": COUNTRY.lower()})
+                res.append({"date": b["availableDate"][:10], "result": "opened"})
+            except requests.HTTPError as e:
+                res.append({"date": b["availableDate"][:10], "result": f"refused {e.response.status_code}"})
+        return {"tried": len(res), "results": res, "countdown": self.countdown().get("status")}
+
+    def lotteries(self) -> list | dict:
+        """Scratch cards (purchase lottery) waiting for you. Read-only."""
+        return self.request("GET", f"{LOTTERY}/api/v2/{COUNTRY}/lotteries", {"Accept-Language": COUNTRY.lower()},
+                            params={"userId": self._sub()}).json()
+
+    def redeem_lottery(self, lottery_id: str) -> dict:
+        """Scratch one card. Changes your Lidl Plus account. Returns the card detail after scratching."""
+        self.request("PATCH", f"{LOTTERY}/api/v2/{COUNTRY}/lotteries/{lottery_id}/redeemed", {"Accept-Language": COUNTRY.lower()})
+        return self.request("GET", f"{LOTTERY}/api/v2/{COUNTRY}/lotteries/{lottery_id}", {"Accept-Language": COUNTRY.lower()}).json()
 
     def activate(self, coupon_id: str) -> None:
         self.request("POST", f"{COUPONS}/v1/promotions/{coupon_id}/activation", self._coupon_headers())
