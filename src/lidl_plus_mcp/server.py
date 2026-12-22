@@ -1,0 +1,84 @@
+"""Unofficial Lidl Plus MCP server (stdio)."""
+from __future__ import annotations
+
+from mcp.server.fastmcp import FastMCP
+
+from . import client as lp
+from .client import Client
+
+mcp = FastMCP("lidl-plus")
+_c: Client | None = None
+
+
+def c() -> Client:
+    global _c
+    if _c is None:
+        _c = Client()
+    return _c
+
+
+@mcp.tool()
+def lidl_auth_status() -> dict:
+    """Whether you are logged in, plus country and home store label from the environment."""
+    try:
+        total = c().tickets(1).get("totalCount")
+        return {"logged_in": True, "country": lp.COUNTRY, "home_store": lp.HOME_STORE or None, "receipts": total}
+    except Exception as e:
+        return {"logged_in": False, "error": str(e)[:120], "hint": "Run: lidl-plus-login"}
+
+
+@mcp.tool()
+def lidl_coupons(query: str = "", only_inactive: bool = False) -> list:
+    """Current Lidl Plus coupons usable in your store. Filter by name with `query`. Check before planning a shopping trip."""
+    return c().coupons(query, only_inactive)
+
+
+@mcp.tool()
+def lidl_activate_coupon(coupon_id: str) -> str:
+    """Activate one coupon (id from lidl_coupons). Changes your Lidl Plus account."""
+    c().activate(coupon_id)
+    return "activated"
+
+
+@mcp.tool()
+def lidl_activate_all_coupons() -> dict:
+    """Activate every inactive coupon for your store (so none is missed at the till). Changes your Lidl Plus account."""
+    return c().activate_all()
+
+
+@mcp.tool()
+def lidl_tickets(page: int = 1, only_favorite: bool = False) -> dict:
+    """List receipts (one page, 25 per page)."""
+    return c().tickets(page, only_favorite)
+
+
+@mcp.tool()
+def lidl_ticket(ticket_id: str) -> dict:
+    """One receipt: store, date, total, parsed items (name, qty, unit price, sum) and discount lines."""
+    return lp.parse_receipt(c().ticket(ticket_id))
+
+
+@mcp.tool()
+def lidl_price_history(product: str, max_tickets: int = 60) -> list:
+    """Price history of a product from your receipts (substring match on the receipt name, e.g. 'masło')."""
+    return lp.price_history(c(), product, max_tickets)
+
+
+@mcp.tool()
+def lidl_spending_summary(max_tickets: int = 100) -> dict:
+    """Spending per month and per store (visit counts) from your receipts."""
+    return lp.spending_summary(c(), max_tickets)
+
+
+@mcp.tool()
+def lidl_frequent_products(max_tickets: int = 30, top: int = 30) -> list:
+    """Products you buy most often (good for building shopping lists)."""
+    return lp.frequent_products(c(), max_tickets, top)
+
+
+def main() -> None:
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()
