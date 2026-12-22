@@ -13,9 +13,15 @@ receipts: price history, spending per month and per store, products you buy most
 | Tool | What it does |
 |---|---|
 | `lidl_auth_status` | Logged in? Country, home store label, number of receipts |
-| `lidl_coupons` | Coupons usable in your store (filter by name, only inactive) |
+| `lidl_coupons` | Coupons usable in your store, including store-specific deals (filter by name, only inactive) |
 | `lidl_activate_coupon` | Activate one coupon |
 | `lidl_activate_all_coupons` | Activate every inactive coupon so none is missed at the till |
+| `lidl_deactivate_coupon` | Deactivate one coupon |
+| `lidl_coupon_details` | Conditions and details of one coupon |
+| `lidl_offers` | Current offers in your favorite store (new and old price, for price comparison) |
+| `lidl_brochures` | Current leaflets with dates and PDF links |
+| `lidl_store_details` | Opening hours and details of a store (default: favorite) |
+| `lidl_countdown` | Seasonal countdown calendar (e.g. Christmas): boxes and opened state |
 | `lidl_tickets` | List receipts (paged) |
 | `lidl_ticket` | One receipt with parsed items, unit prices and discount lines |
 | `lidl_price_history` | Price of a product over time from your receipts |
@@ -23,7 +29,7 @@ receipts: price history, spending per month and per store, products you buy most
 | `lidl_savings_summary` | How much coupons and discounts saved you per month |
 | `lidl_frequent_products` | Products you buy most often (for shopping lists) |
 
-Not available (API does not expose them or endpoint unknown): store list, flyers, profile, advent/seasonal calendars.
+Opening countdown boxes and scratch cards are not implemented (write actions, deliberately left out).
 
 ## Install
 
@@ -75,6 +81,7 @@ Claude Desktop (`claude_desktop_config.json`):
 |---|---|---|
 | `LIDL_COUNTRY` | `PL` | Two-letter country code of your Lidl Plus account |
 | `LIDL_HOME_STORE` | empty | Free-text label of your store, shown by `lidl_auth_status` |
+| `LIDL_STORE_ID` | favorite store from the app | Store key like `PL1234`; set it if you have no favorite store |
 | `LIDL_CACHE_DIR` | `~/.cache/lidl-plus-mcp` | Where parsed receipts are cached (files are `chmod 600`, outside the repo) |
 
 Only Poland (`PL`) has been tested. Receipt parsing targets the Polish printed-receipt layout; other countries may need

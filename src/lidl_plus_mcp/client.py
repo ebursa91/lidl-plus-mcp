@@ -22,6 +22,10 @@ SERVICE = "lidl-plus-mcp"
 AUTH = "https://accounts.lidl.com"
 TICKETS = "https://tickets.lidlplus.com"
 COUPONS = "https://coupons.lidlplus.com/app/api"
+STORES = "https://stores.lidlplus.com"
+OFFERS = "https://offers.lidlplus.com/app/api"
+BROCHURES = "https://brochures.lidlplus.com"
+OPENGIFT = "https://opengift.lidlplus.com"
 # Public OAuth client constants of the Lidl Plus mobile app (identical in other open-source clients).
 CLIENT_ID, CLIENT_SECRET = "LidlPlusNativeClient", "secret"
 REDIRECT = "com.lidlplus.app://callback"
@@ -115,13 +119,27 @@ class Client:
         return {"App": "com.lidl.eci.lidl.plus", "Operating-System": "iOS", "App-Version": "16.40.20",
                 "Accept-Language": f"{COUNTRY.lower()}-{COUNTRY}", "Country": COUNTRY}
 
+    def favorite_store(self) -> str | None:
+        """Store id (e.g. PL1827) marked as favorite in the app; LIDL_STORE_ID overrides."""
+        if os.getenv("LIDL_STORE_ID"):
+            return os.getenv("LIDL_STORE_ID")
+        try:
+            d = self.request("GET", f"{STORES}/api/v1/users/me/favorite/{COUNTRY}").json()
+            return d.get("storeKey") if isinstance(d, dict) else (d[0].get("storeKey") if d else None)
+        except Exception:
+            return None
+
     def coupons(self, query: str = "", only_inactive: bool = False) -> list[dict]:
-        """Coupons usable in your store: sections AllStores and OnlineShop.
-        'OtherStores' holds store-opening deals for other branches and is skipped."""
-        data = self.request("GET", f"{COUPONS}/v2/promotionslist", self._coupon_headers()).json()
+        """Coupons usable in your store: AllStores, FavoriteStore (deals only for your favorite store) and OnlineShop.
+        Sections for other stores' openings are not returned by v4 with a Store-Id."""
+        h = self._coupon_headers()
+        store = self.favorite_store()
+        if store:
+            h["Store-Id"] = store
+        data = self.request("GET", f"{COUPONS}/v4/promotionslist", h).json()
         q, out = query.lower(), []
         for s in data.get("sections", []):
-            if s["name"] == "OtherStores":
+            if s["name"] == "OtherStores":  # deals for other branches (openings), not yours
                 continue
             for p in s.get("promotions", []):
                 if q and q not in p["title"].lower():
@@ -134,6 +152,36 @@ class Client:
                             "personal": p.get("type") == "AssignablePromotion",
                             "valid_to": (p.get("validity") or {}).get("end"), "section": s["name"]})
         return out
+
+    def coupon_details(self, coupon_id: str) -> dict:
+        return self.request("GET", f"{COUPONS}/v4/promotionsdetails/{coupon_id}", self._coupon_headers()).json()
+
+    def deactivate(self, coupon_id: str) -> None:
+        self.request("DELETE", f"{COUPONS}/v2/promotions/{coupon_id}/activation", self._coupon_headers())
+
+    # -- offers, leaflets, stores, countdown ---------------------------------
+    def offers(self) -> list | dict:
+        store = self.favorite_store()
+        if not store:
+            raise RuntimeError("No favorite store. Set one in the app or export LIDL_STORE_ID.")
+        return self.request("GET", f"{OFFERS}/v4/{COUNTRY}/{store}/offers", self._coupon_headers()).json()
+
+    def brochures(self) -> list | dict:
+        return self.request("GET", f"{BROCHURES}/api/v2/{COUNTRY}/Brochures", self._coupon_headers(),
+                            params={"store": self.favorite_store() or ""}).json()
+
+    def store_details(self, store_id: str | None = None) -> list | dict:
+        sid = store_id or self.favorite_store()
+        return self.request("GET", f"{STORES}/api/v5/{COUNTRY}/details", {"storesIds": sid or ""}).json()
+
+    def _sub(self) -> str:
+        part = self.t["access_token"].split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["sub"]
+
+    def countdown(self) -> dict:
+        """Seasonal 'opengift' calendar (e.g. Christmas countdown): boxes and which are opened. Read-only."""
+        return self.request("GET", f"{OPENGIFT}/api/v6/{COUNTRY}/users/{self._sub()}/opengift/current/detail",
+                            {"Accept-Language": COUNTRY.lower()}).json()
 
     def activate(self, coupon_id: str) -> None:
         self.request("POST", f"{COUPONS}/v1/promotions/{coupon_id}/activation", self._coupon_headers())
